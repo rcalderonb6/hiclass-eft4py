@@ -1028,6 +1028,9 @@ int gravity_models_get_Gs_smg(
     pgf->G2_X = omega/phi;
     pgf->G2_Xphi = -omega/pow(phi,2);
     pgf->G2_phi = -omega*X/pow(phi,2);
+    /* second phi-derivatives enter B9 (and C6, C12) of the delta_phi formulation */
+    pgf->G2_phiphi = 2.*omega*X/pow(phi,3);
+    pgf->G2_Xphiphi = 2.*omega/pow(phi,3);
 
     pgf->DG4 = (phi-1.)/2.;
     pgf->G4 = phi/2.;
