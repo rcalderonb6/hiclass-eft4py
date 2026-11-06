@@ -338,9 +338,9 @@ int background_gravity_functions_smg(
   pvecback[pba->index_bg_lambda_11_prime_smg] = 0.;
   pvecback[pba->index_bg_G_eff_smg] = 0.;
   pvecback[pba->index_bg_slip_eff_smg] = 0.;
-  /* alphas_table provides alpha_M consistently with M2 (Hermite interpolant): keep it */
+  /* eft4py provides alpha_M consistently with M2 (Hermite interpolant): keep it */
   if (pba->field_evolution_smg == _FALSE_ && pba->M2_evolution_smg == _FALSE_
-      && pba->gravity_model_smg != alphas_table){
+      && pba->gravity_model_smg != eft4py){
     pvecback[pba->index_bg_M2_running_smg] = 0.;
   }
 
@@ -393,10 +393,10 @@ int background_free_smg(
 	if (pba->field_evolution_smg == _FALSE_ && pba->parameters_2_smg != NULL)
 	  free(pba->parameters_2_smg);
 
-	if (pba->alphas_table_smg != NULL) {
-	  tables_smg_free_alphas(pba->alphas_table_smg);
-	  free(pba->alphas_table_smg);
-	  pba->alphas_table_smg = NULL;
+	if (pba->eft4py_table_smg != NULL) {
+	  tables_smg_free_eft4py(pba->eft4py_table_smg);
+	  free(pba->eft4py_table_smg);
+	  pba->eft4py_table_smg = NULL;
 	}
 	if (pba->expansion_table_smg != NULL) {
 	  tables_smg_free_expansion(pba->expansion_table_smg);
@@ -1383,9 +1383,9 @@ int derivatives_alphas_smg(
 	// Only need to compute it if neither self consistent field evolution nor evolving M2 in terms of alpha_M
 	// check equation 3.3 of Bellini & Sawicki 2014
 
-	/* not for alphas_table, whose alpha_M is exact (see background_functions_smg) */
+	/* not for eft4py, whose alpha_M is exact (see background_functions_smg) */
 	if (pba->field_evolution_smg == _FALSE_ && pba->M2_evolution_smg == _FALSE_
-	    && pba->gravity_model_smg != alphas_table){
+	    && pba->gravity_model_smg != eft4py){
 		double alpha_M = pvecback_derivs[pba->index_bg_delta_M2_smg]/pvecback[pba->index_bg_M2_smg];
 		copy_to_background_table_smg(pba, i, pba->index_bg_M2_running_smg, alpha_M);
 	}

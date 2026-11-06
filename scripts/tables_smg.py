@@ -1,4 +1,4 @@
-"""Build ``alphas_table`` / ``expansion_model = table`` inputs for hi_class.
+"""Build ``eft4py`` / ``expansion_model = table`` inputs for hi_class.
 
 The tables are made from a hi_class background (``HiClass.get_background()``).
 The closure test (V1) uses this: a model is run covariantly, then its own
@@ -21,8 +21,8 @@ Example::
 import numpy as np
 
 TABLE_KEYS = (
-    "table_lna_smg", "table_alpha_K_smg", "table_alpha_B_smg",
-    "table_alpha_M_smg", "table_alpha_T_smg", "table_Delta_M2_smg",
+    "eft4py_lna_smg", "eft4py_alpha_K_smg", "eft4py_alpha_B_smg",
+    "eft4py_alpha_M_smg", "eft4py_alpha_T_smg", "eft4py_Delta_M2_smg",
 )
 EXPANSION_KEYS = ("table_lna_de_smg", "table_rho_de_smg", "table_w_de_smg")
 
@@ -83,10 +83,10 @@ def table_parameters(tables, with_w=True):
 
     Returns:
         A parameter dictionary for `HiClass.set`, with `gravity_model =
-        alphas_table`, `expansion_model = table` and `Omega_smg = -1`.
+        eft4py`, `expansion_model = table` and `Omega_smg = -1`.
     """
     params = {
-        "gravity_model": "alphas_table",
+        "gravity_model": "eft4py",
         "expansion_model": "table",
         "Omega_smg": -1,
         "Omega_Lambda": 0,
@@ -102,7 +102,7 @@ def table_parameters(tables, with_w=True):
 
 
 def write_table_files(tables, alphas_path, expansion_path, with_w=True):
-    """Write the tables as files for `alphas_table_file_smg` / `expansion_table_file_smg`."""
+    """Write the tables as files for `eft4py_table_file_smg` / `expansion_table_file_smg`."""
     np.savetxt(alphas_path,
                np.column_stack([tables[k] for k in ("lna", "alpha_K", "alpha_B", "alpha_M", "alpha_T", "Delta_M2")]),
                header="ln a, alpha_K, alpha_B, alpha_M, alpha_T, Delta M_*^2 (hi_class conventions)",

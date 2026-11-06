@@ -45,17 +45,17 @@ int gravity_models_gravity_properties_smg(
   *                        "expansion_smg" to pba->parameters_smg
   */
 
-  if (strcmp(string1,"alphas_table") == 0) {
+  if (strcmp(string1,"eft4py") == 0) {
      /* tabulated alphas and M_*^2 (gravity_smg/tables_smg.c); M_*^2 is
         interpolated, not integrated from alpha_M */
-     pba->gravity_model_smg = alphas_table;
+     pba->gravity_model_smg = eft4py;
      pba->field_evolution_smg = _FALSE_;
      pba->M2_evolution_smg = _FALSE_;
      flag2=_TRUE_;
      pba->parameters_2_size_smg = 0;
      pba->parameters_2_smg = NULL;
-     class_alloc(pba->alphas_table_smg, sizeof(struct alphas_table_smg), errmsg);
-     class_call(tables_smg_read_alphas(pfc, pba->alphas_table_smg, errmsg),
+     class_alloc(pba->eft4py_table_smg, sizeof(struct eft4py_table_smg), errmsg);
+     class_call(tables_smg_read_eft4py(pfc, pba->eft4py_table_smg, errmsg),
                 errmsg,
                 errmsg);
    }
@@ -790,7 +790,7 @@ int gravity_models_gravity_properties_smg(
 
   class_test(flag2==_FALSE_,
              errmsg,
-             "could not identify gravity_theory value, check that it is one of 'propto_omega', 'propto_omega_bh', 'propto_scale', 'constant_alphas', 'eft_alphas_power_law', 'eft_gammas_power_law', 'eft_gammas_exponential', 'brans_dicke', 'galileon', 'glpv_galileon', 'cccg_exp', 'nKGB', 'quintessence_monomial', 'quintessence_tracker', 'alpha_attractor_canonical', 'alphas_table' ...");
+             "could not identify gravity_theory value, check that it is one of 'propto_omega', 'propto_omega_bh', 'propto_scale', 'constant_alphas', 'eft_alphas_power_law', 'eft_gammas_power_law', 'eft_gammas_exponential', 'brans_dicke', 'galileon', 'glpv_galileon', 'cccg_exp', 'nKGB', 'quintessence_monomial', 'quintessence_tracker', 'alpha_attractor_canonical', 'eft4py' ...");
 
   return _SUCCESS_;
 }
@@ -1228,11 +1228,11 @@ int gravity_models_get_alphas_par_smg(
     delta_M2 = pvecback_B[pba->index_bi_delta_M2_smg];
   }
 
-  if (pba->gravity_model_smg == alphas_table) {
+  if (pba->gravity_model_smg == eft4py) {
 
     double alpha_K, alpha_B, alpha_T, M2, alpha_M;
 
-    class_call(tables_smg_eval_alphas(pba, pba->alphas_table_smg, log(a),
+    class_call(tables_smg_eval_eft4py(pba, pba->eft4py_table_smg, log(a),
                                       &alpha_K, &alpha_B, &alpha_T, &M2, &alpha_M,
                                       pba->error_message),
                pba->error_message,
@@ -1852,10 +1852,10 @@ int gravity_models_print_stdout_smg(
 	      pba->parameters_2_smg[0],pba->parameters_2_smg[1],pba->parameters_2_smg[2],pba->parameters_2_smg[3],pba->parameters_2_smg[4],pba->parameters_2_smg[5],pba->parameters_2_smg[6],pba->parameters_2_smg[7]);
     break;
 
-    case alphas_table:
-      printf("Modified gravity: alphas_table with %d nodes, ln a in [%g, %g] \n",
-        pba->alphas_table_smg->spl.n, pba->alphas_table_smg->spl.lna[0],
-        pba->alphas_table_smg->spl.lna[pba->alphas_table_smg->spl.n-1]);
+    case eft4py:
+      printf("Modified gravity: eft4py with %d nodes, ln a in [%g, %g] \n",
+        pba->eft4py_table_smg->spl.n, pba->eft4py_table_smg->spl.lna[0],
+        pba->eft4py_table_smg->spl.lna[pba->eft4py_table_smg->spl.n-1]);
     break;
 
     default:

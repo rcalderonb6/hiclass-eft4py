@@ -7,7 +7,7 @@
 
 /**
  * Tabulated inputs for hi_class parametrisations (_smg):
- *  - gravity_model = alphas_table : alpha_K, alpha_B, alpha_M, alpha_T, M_*^2 as functions of ln a
+ *  - gravity_model = eft4py : alpha_K, alpha_B, alpha_M, alpha_T, M_*^2 as functions of ln a
  *  - expansion_model = table      : rho_smg(a)/rho_smg(a=1), optionally w_smg(a)
  *
  * Tables are given either as a file (columns separated by blanks, '#' comments
@@ -79,7 +79,7 @@ struct table_extrapolation_settings_smg {
 };
 
 /** Tabulated alphas: spline columns and the Hermite data for M_*^2. */
-struct alphas_table_smg {
+struct eft4py_table_smg {
   struct table_smg spl;  /**< columns: alpha_K, alpha_B, alpha_T */
   double * lnM2;         /**< ln M_*^2 at the nodes */
   double * alpha_M;      /**< alpha_M at the nodes = Hermite slopes of ln M_*^2 */
@@ -103,16 +103,16 @@ struct expansion_table_smg {
 extern "C" {
 #endif
 
-  int tables_smg_read_alphas(struct file_content * pfc,
-                             struct alphas_table_smg * ptab,
+  int tables_smg_read_eft4py(struct file_content * pfc,
+                             struct eft4py_table_smg * ptab,
                              ErrorMsg errmsg);
 
   int tables_smg_read_expansion(struct file_content * pfc,
                                 struct expansion_table_smg * ptab,
                                 ErrorMsg errmsg);
 
-  int tables_smg_eval_alphas(struct background * pba,
-                             struct alphas_table_smg * ptab,
+  int tables_smg_eval_eft4py(struct background * pba,
+                             struct eft4py_table_smg * ptab,
                              double lna,
                              double * alpha_K,
                              double * alpha_B,
@@ -128,7 +128,7 @@ extern "C" {
                                 double * w,
                                 ErrorMsg errmsg);
 
-  int tables_smg_free_alphas(struct alphas_table_smg * ptab);
+  int tables_smg_free_eft4py(struct eft4py_table_smg * ptab);
 
   int tables_smg_free_expansion(struct expansion_table_smg * ptab);
 

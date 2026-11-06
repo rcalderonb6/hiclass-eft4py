@@ -1,4 +1,4 @@
-"""Tests for tabulated inputs (gravity_model = alphas_table, expansion_model = table),
+"""Tests for tabulated inputs (gravity_model = eft4py, expansion_model = table),
 the wrapper's array/length handling, and failed-shooting reporting.
 
 Run from this directory, with hiclassy installed:
@@ -137,9 +137,9 @@ def test_file_and_list_inputs_agree(propto_omega_tables, tmp_path):
     base, tabs = propto_omega_tables
     lists = compute({**base, **table_parameters(tabs), "output": "tCl"})
     write_table_files(tabs, tmp_path / "a.dat", tmp_path / "e.dat")
-    files = compute({**base, "gravity_model": "alphas_table", "expansion_model": "table",
+    files = compute({**base, "gravity_model": "eft4py", "expansion_model": "table",
                      "Omega_smg": -1, "Omega_Lambda": 0, "Omega_fld": 0,
-                     "alphas_table_file_smg": str(tmp_path / "a.dat"),
+                     "eft4py_table_file_smg": str(tmp_path / "a.dat"),
                      "expansion_table_file_smg": str(tmp_path / "e.dat"), "output": "tCl"})
     assert np.array_equal(lists.raw_cl(2000)["tt"], files.raw_cl(2000)["tt"])
 
@@ -179,7 +179,7 @@ def test_invalid_tables_raise(propto_omega_tables, changes, message):
 def test_mismatched_list_lengths_raise(propto_omega_tables):
     base, tabs = propto_omega_tables
     params = table_parameters(tabs)
-    params["table_alpha_B_smg"] = params["table_alpha_B_smg"][:-1]
+    params["eft4py_alpha_B_smg"] = params["eft4py_alpha_B_smg"][:-1]
     c = Class()
     c.set({**base, **params})
     with pytest.raises(CosmoSevereError, match="same length"):
@@ -190,7 +190,7 @@ def test_file_and_lists_together_raise(propto_omega_tables, tmp_path):
     base, tabs = propto_omega_tables
     write_table_files(tabs, tmp_path / "a.dat", tmp_path / "e.dat")
     c = Class()
-    c.set({**base, **table_parameters(tabs), "alphas_table_file_smg": str(tmp_path / "a.dat")})
+    c.set({**base, **table_parameters(tabs), "eft4py_table_file_smg": str(tmp_path / "a.dat")})
     with pytest.raises(CosmoSevereError, match="not both"):
         c.compute()
 
@@ -200,9 +200,9 @@ def test_malformed_file_raises(propto_omega_tables, tmp_path):
     write_table_files(tabs, tmp_path / "a.dat", tmp_path / "e.dat")
     with open(tmp_path / "a.dat", "a") as f:
         f.write("0.5 1 2 x 4 5\n")
-    params = {k: v for k, v in table_parameters(tabs).items() if not k.startswith("table_") or "_de_" in k}
+    params = {k: v for k, v in table_parameters(tabs).items() if not k.startswith("eft4py_")}
     c = Class()
-    c.set({**base, **params, "alphas_table_file_smg": str(tmp_path / "a.dat")})
+    c.set({**base, **params, "eft4py_table_file_smg": str(tmp_path / "a.dat")})
     with pytest.raises(CosmoSevereError, match="cannot read a number"):
         c.compute()
 
