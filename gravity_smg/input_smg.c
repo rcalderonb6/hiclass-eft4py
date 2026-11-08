@@ -175,6 +175,11 @@ int input_read_parameters_smg(
               errmsg);
   // end of loop over models
 
+  /* the delta_phi formulation needs kineticity_over_phiphi, braiding_over_phi and the B's:
+     covariant models compute them from the G functions, eft4py tables may tabulate them */
+  pba->has_deltaphi_coeffs_smg = (pba->field_evolution_smg == _TRUE_)
+    || ((pba->gravity_model_smg == eft4py) && (pba->eft4py_table_smg->has_deltaphi == _TRUE_));
+
   if(pba->field_evolution_smg == _TRUE_){
 
     //TODO: include generic stuff for covariant theories
@@ -183,9 +188,12 @@ int input_read_parameters_smg(
   else {
     //if no self-consistent evolution, need a parameterization for Omega_smg
 
-    class_test(ppt->use_pert_var_deltaphi_smg==_TRUE_,
+    class_test((ppt->use_pert_var_deltaphi_smg == _TRUE_) && (pba->has_deltaphi_coeffs_smg == _FALSE_),
                errmsg,
-               "It is not consistent to evolve delta_phi_smg and choose parametrized models.");
+               "use_pert_var_deltaphi_smg = yes needs the coefficients of the delta_phi formulation: "
+               "covariant models compute them, gravity_model = eft4py reads them from the columns "
+               "eft4py_cK_smg, eft4py_cB_smg, eft4py_B0_smg ... eft4py_B12_smg. Other parametrised "
+               "models cannot evolve delta_phi_smg.");
 
     class_call(parser_read_string(pfc,"expansion_model",&string1,&flag1,errmsg),
                errmsg,
@@ -335,6 +343,7 @@ int input_default_params_smg(
   pba->M2_tuning_smg = _FALSE_; //* Tune Planck mass?*/
   pba->Omega_smg_debug = 0;
   pba->field_evolution_smg = _FALSE_; /* does the model require solving the background equations? */
+  pba->has_deltaphi_coeffs_smg = _FALSE_; /* are the delta_phi-formulation coefficients available? */
   pba->M2_evolution_smg = _FALSE_; /* does the model require integrating M2 from alpha_M? */
   pba->skip_stability_tests_smg = _FALSE_; /*if you want to skip the stability tests for the perturbations */
   pba->a_min_stability_test_smg = 0; /** < skip stability tests for a < a_min */

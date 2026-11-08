@@ -199,6 +199,7 @@ struct background
 
 
   int field_evolution_smg; /**< does the model require solving the equation for the scalar field at the background? this is typically not the case for parameterized models */
+  int has_deltaphi_coeffs_smg; /**< are the coefficients of the delta_phi formulation (over_phi alphas, B's, C's) available? True for covariant models, and for gravity_model = eft4py when its table carries them */
   int M2_evolution_smg; /**< does the model require integrating the Planck mass from alpha_M? */
   int rho_evolution_smg; /**< does the model require integrating the energy density? */
 

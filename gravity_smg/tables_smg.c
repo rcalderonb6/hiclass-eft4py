@@ -549,18 +549,29 @@ int tables_smg_read_eft4py(struct file_content * pfc,
                            struct eft4py_table_smg * ptab,
                            ErrorMsg errmsg) {
 
-  /* column order in files and lists: ln a, alpha_K, alpha_B, alpha_M, alpha_T, Delta M_*^2 */
-  char * keys[6] = {"eft4py_lna_smg", "eft4py_alpha_K_smg", "eft4py_alpha_B_smg",
-                    "eft4py_alpha_M_smg", "eft4py_alpha_T_smg", "eft4py_Delta_M2_smg"};
-  double * cols[6];
-  double * spl_cols[3];
-  short is_log[3] = {_FALSE_, _FALSE_, _FALSE_};
+  /* column order in files and lists: ln a, alpha_K, alpha_B, alpha_M, alpha_T, Delta M_*^2,
+     then optionally all of the delta_phi-formulation columns cK, cB, B0..B12 */
+  char * keys[6+_EFT4PY_DELTAPHI_COLS_] = {
+    "eft4py_lna_smg", "eft4py_alpha_K_smg", "eft4py_alpha_B_smg",
+    "eft4py_alpha_M_smg", "eft4py_alpha_T_smg", "eft4py_Delta_M2_smg",
+    "eft4py_cK_smg", "eft4py_cB_smg",
+    "eft4py_B0_smg", "eft4py_B1_smg", "eft4py_B2_smg", "eft4py_B3_smg", "eft4py_B4_smg",
+    "eft4py_B5_smg", "eft4py_B6_smg", "eft4py_B7_smg", "eft4py_B8_smg", "eft4py_B9_smg",
+    "eft4py_B10_smg", "eft4py_B11_smg", "eft4py_B12_smg"};
+  double * cols[6+_EFT4PY_DELTAPHI_COLS_];
+  double * spl_cols[3+_EFT4PY_DELTAPHI_COLS_];
+  short is_log[3+_EFT4PY_DELTAPHI_COLS_];
   short constant;
-  int n, n_found, i, j, flag;
+  int n, n_found, n_spl, i, j, flag;
   double tol = 1e-2, scale, fd, mean;
 
-  class_call(tables_smg_read_columns(pfc, "eft4py_table_file_smg", keys, 6, 6, &n, &n_found, cols, errmsg),
+  class_call(tables_smg_read_columns(pfc, "eft4py_table_file_smg", keys, 6+_EFT4PY_DELTAPHI_COLS_, 6,
+                                     &n, &n_found, cols, errmsg),
              errmsg, errmsg);
+  class_test((n_found != 6) && (n_found != 6+_EFT4PY_DELTAPHI_COLS_), errmsg,
+             "eft4py: the delta_phi-formulation columns (cK, cB, B0..B12) must be given all together, "
+             "found %d of %d", n_found - 6, _EFT4PY_DELTAPHI_COLS_);
+  ptab->has_deltaphi = (n_found > 6) ? _TRUE_ : _FALSE_;
   class_call(tables_smg_validate("eft4py", n, n_found, cols, errmsg), errmsg, errmsg);
   class_call(tables_smg_read_extrapolation(pfc, &(ptab->extrapolation), errmsg), errmsg, errmsg);
   class_call(parser_read_double(pfc, "eft4py_alpha_M_tol_smg", &tol, &flag, errmsg), errmsg, errmsg);
@@ -600,13 +611,18 @@ int tables_smg_read_eft4py(struct file_content * pfc,
   spl_cols[0] = cols[1];
   spl_cols[1] = cols[2];
   spl_cols[2] = cols[4];
-  class_call(tables_smg_init_table(&(ptab->spl), n, 3, cols[0], spl_cols, is_log, constant, errmsg),
+  n_spl = 3;
+  if (ptab->has_deltaphi == _TRUE_)
+    for (j = 0; j < _EFT4PY_DELTAPHI_COLS_; j++)
+      spl_cols[n_spl++] = cols[6+j];
+  for (j = 0; j < n_spl; j++) is_log[j] = _FALSE_;
+  class_call(tables_smg_init_table(&(ptab->spl), n, n_spl, cols[0], spl_cols, is_log, constant, errmsg),
              errmsg, errmsg);
 
   /* the scaling/power-law continuation needs hi_class's background: done at first use */
   ptab->prepared = constant;
 
-  for (j = 0; j < 6; j++) free(cols[j]);
+  for (j = 0; j < n_found; j++) free(cols[j]);
   return _SUCCESS_;
 }
 
@@ -616,11 +632,14 @@ static int tables_smg_prepare_eft4py(struct background * pba,
                                      double lna_check,
                                      ErrorMsg errmsg) {
   struct table_smg * pspl = &(ptab->spl);
-  int n = pspl->n, n_fit, m, k, i, j, q, n_new;
+  int n = pspl->n, nc = pspl->ncol, n_fit, m, k, i, j, q, n_new;
   double * L_fit, * x_ext, * L_ext, * dL_ext;
-  double * new_x, * new_cols[3], * new_lnM2, * new_aM, * new_dlnM2;
-  struct table_scaling_fit_smg fit[3], fit_aM;
-  short is_log[3] = {_FALSE_, _FALSE_, _FALSE_};
+  double * new_x, * new_cols[3+_EFT4PY_DELTAPHI_COLS_], * new_lnM2, * new_aM, * new_dlnM2;
+  struct table_scaling_fit_smg fit[3+_EFT4PY_DELTAPHI_COLS_], fit_aM;
+  short is_log[3+_EFT4PY_DELTAPHI_COLS_];
+  char * names[3+_EFT4PY_DELTAPHI_COLS_] = {
+    "alpha_K", "alpha_B", "alpha_T", "cK", "cB", "B0", "B1", "B2", "B3", "B4", "B5", "B6",
+    "B7", "B8", "B9", "B10", "B11", "B12"};
   /* 3-point Gauss-Legendre on [-1, 1] */
   double gx[3] = {-sqrt(0.6), 0., sqrt(0.6)}, gw[3] = {5./9., 8./9., 5./9.};
 
@@ -628,18 +647,19 @@ static int tables_smg_prepare_eft4py(struct background * pba,
                                           &n_fit, &L_fit, &m, &x_ext, &L_ext, &dL_ext, errmsg),
              errmsg, errmsg);
 
+  for (j = 0; j < nc; j++) is_log[j] = _FALSE_;
+
   if (m > 0) {
-    for (j = 0; j < 3; j++)
-      fit[j] = tables_smg_fit_scaling(&(ptab->extrapolation), n_fit, pspl->lna, L_fit, pspl->y + j, 3, _FALSE_);
+    for (j = 0; j < nc; j++)
+      fit[j] = tables_smg_fit_scaling(&(ptab->extrapolation), n_fit, pspl->lna, L_fit, pspl->y + j, nc, _FALSE_);
     fit_aM = tables_smg_fit_scaling(&(ptab->extrapolation), n_fit, pspl->lna, L_fit, ptab->alpha_M, 1, _FALSE_);
 
     {
-      char * names[3] = {"alpha_K", "alpha_B", "alpha_T"};
       double L_check, dummy;
       class_call(tables_smg_ln_rho_bg(pba, lna_check, &L_check, &dummy, errmsg), errmsg, errmsg);
-      for (j = 0; j < 3; j++)
+      for (j = 0; j < nc; j++)
         class_call(tables_smg_check_fit(&(ptab->extrapolation), names[j], &fit[j], n, pspl->lna, L_fit,
-                                        pspl->y + j, 3, _FALSE_, lna_check, L_check, errmsg),
+                                        pspl->y + j, nc, _FALSE_, lna_check, L_check, errmsg),
                    errmsg, errmsg);
       class_call(tables_smg_check_fit(&(ptab->extrapolation), "alpha_M", &fit_aM, n, pspl->lna, L_fit,
                                       ptab->alpha_M, 1, _FALSE_, lna_check, L_check, errmsg),
@@ -648,7 +668,7 @@ static int tables_smg_prepare_eft4py(struct background * pba,
 
     n_new = m + n;
     class_alloc(new_x, n_new*sizeof(double), errmsg);
-    for (j = 0; j < 3; j++) class_alloc(new_cols[j], n_new*sizeof(double), errmsg);
+    for (j = 0; j < nc; j++) class_alloc(new_cols[j], n_new*sizeof(double), errmsg);
     class_alloc(new_lnM2, n_new*sizeof(double), errmsg);
     class_alloc(new_aM, n_new*sizeof(double), errmsg);
     class_alloc(new_dlnM2, (n_new-1)*sizeof(double), errmsg);
@@ -656,13 +676,13 @@ static int tables_smg_prepare_eft4py(struct background * pba,
     for (k = 0; k < m; k++) {
       double dx = x_ext[k] - pspl->lna[0], dL = L_ext[k] - L_fit[0];
       new_x[k] = x_ext[k];
-      for (j = 0; j < 3; j++)
+      for (j = 0; j < nc; j++)
         new_cols[j][k] = tables_smg_continued(&fit[j], pspl->y[j], _FALSE_, dx, dL);
       new_aM[k] = tables_smg_continued(&fit_aM, ptab->alpha_M[0], _FALSE_, dx, dL);
     }
     for (i = 0; i < n; i++) {
       new_x[m+i] = pspl->lna[i];
-      for (j = 0; j < 3; j++) new_cols[j][m+i] = pspl->y[i*3+j];
+      for (j = 0; j < nc; j++) new_cols[j][m+i] = pspl->y[i*nc+j];
       new_lnM2[m+i] = ptab->lnM2[i];
       new_aM[m+i] = ptab->alpha_M[i];
     }
@@ -686,7 +706,7 @@ static int tables_smg_prepare_eft4py(struct background * pba,
     free(ptab->lnM2);
     free(ptab->alpha_M);
     free(ptab->dlnM2);
-    class_call(tables_smg_init_table(pspl, n_new, 3, new_x, new_cols, is_log, _FALSE_, errmsg),
+    class_call(tables_smg_init_table(pspl, n_new, nc, new_x, new_cols, is_log, _FALSE_, errmsg),
                errmsg, errmsg);
     ptab->lnM2 = new_lnM2;
     ptab->alpha_M = new_aM;
@@ -694,7 +714,7 @@ static int tables_smg_prepare_eft4py(struct background * pba,
     ptab->alpha_M_slope = tables_smg_tail_slope(new_x[0], new_aM[0], new_x[1], new_aM[1], _FALSE_, _FALSE_);
 
     free(new_x);
-    for (j = 0; j < 3; j++) free(new_cols[j]);
+    for (j = 0; j < nc; j++) free(new_cols[j]);
   }
 
   free(L_fit); free(x_ext); free(L_ext); free(dL_ext);
@@ -753,8 +773,10 @@ int tables_smg_eval_eft4py(struct background * pba,
                            double * alpha_T,
                            double * M2,
                            double * alpha_M,
+                           double * deltaphi,
                            ErrorMsg errmsg) {
-  double values[3], lnM2;
+  double values[3+_EFT4PY_DELTAPHI_COLS_], lnM2;
+  int j;
 
   if (ptab->prepared == _FALSE_)
     class_call(tables_smg_prepare_eft4py(pba, ptab, lna, errmsg), errmsg, errmsg);
@@ -763,6 +785,9 @@ int tables_smg_eval_eft4py(struct background * pba,
   *alpha_K = values[0];
   *alpha_B = values[1];
   *alpha_T = values[2];
+  if ((deltaphi != NULL) && (ptab->has_deltaphi == _TRUE_))
+    for (j = 0; j < _EFT4PY_DELTAPHI_COLS_; j++)
+      deltaphi[j] = values[3+j];
 
   /* below the first node: alpha_M = alpha_M0 exp(s dx) (or constant), and
      ln M_*^2 = ln M_*^2_0 + int_0^dx alpha_M, exactly */

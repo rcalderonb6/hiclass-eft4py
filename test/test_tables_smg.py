@@ -24,7 +24,12 @@ from hiclassy import Class, CosmoComputationError, CosmoSevereError, HiClass  # 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-from tables_smg import background_tables, table_parameters, write_table_files  # noqa: E402
+from tables_smg import (  # noqa: E402
+    DELTAPHI_KEYS,
+    background_tables,
+    table_parameters,
+    write_table_files,
+)
 
 # Converged shooting: hi_class's default tolerances leave e.g. nKGB's budget
 # unclosed at the 1e-3 level, which would dominate the comparison.
@@ -36,6 +41,10 @@ MODEL_KEYS = {"gravity_model", "parameters_smg", "expansion_model", "expansion_s
               "param_shoot_M2_smg", "attractor_ic_smg", "Omega_smg"}
 IGNORED = re.compile(r"^(root|overwrite_root|output|write .*|.*_verbose|output_background_smg|"
                      r"k_output_values|headers|format|write_.*)$")
+
+# delta_phi formulation: zero initial conditions for the scalar (hi_class's adiabatic ones are
+# written in the V_X variables, also for covariant models)
+DELTAPHI = {"use_pert_var_deltaphi_smg": "yes", "pert_initial_conditions_smg": "zero"}
 
 # Targets (dev plan, V1)
 TARGET_SIGMA_CV = 0.01
@@ -216,6 +225,76 @@ def test_v1_closure(name):
     pars = {**model(name), **SPECTRA}
     cov = compute(pars)
     base, tabs = table_inputs(pars, cov, n_nodes=600, a_min=1e-8)
+    tab = compute({**base, **table_parameters(tabs)})
+    ref, out = observables(cov), observables(tab)
+    for key in ("tt", "te", "ee", "pp"):
+        assert worst_binned_sigma(ref, out, key) < TARGET_SIGMA_CV, key
+    for z in (0.0, 1.0):
+        assert np.max(np.abs(out["pk"][z] / ref["pk"][z] - 1)) < TARGET_PK
+    assert abs(out["h"] / ref["h"] - 1) < TARGET_SCALAR
+    assert abs(out["theta"] / ref["theta"] - 1) < TARGET_SCALAR
+
+
+# ---------------------------------------------------------------------------
+# delta_phi formulation: tables with cK, cB, B0..B12
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def nkgb_deltaphi_tables():
+    pars = {**model("nkgb"), "output": "", **SHOOTING, **DELTAPHI}
+    cov = compute({**pars, "output_background_smg": 10})
+    return table_inputs(pars, cov, n_nodes=300, deltaphi=True)
+
+
+def test_deltaphi_file_and_list_inputs_agree(nkgb_deltaphi_tables, tmp_path):
+    base, tabs = nkgb_deltaphi_tables
+    lists = compute({**base, **table_parameters(tabs), "output": "tCl"})
+    write_table_files(tabs, tmp_path / "a.dat", tmp_path / "e.dat")
+    files = compute({**base, "gravity_model": "eft4py", "expansion_model": "table",
+                     "Omega_smg": -1, "Omega_Lambda": 0, "Omega_fld": 0,
+                     "eft4py_table_file_smg": str(tmp_path / "a.dat"),
+                     "expansion_table_file_smg": str(tmp_path / "e.dat"), "output": "tCl"})
+    assert np.array_equal(lists.raw_cl(2000)["tt"], files.raw_cl(2000)["tt"])
+
+
+def test_deltaphi_coefficients_reach_the_background(nkgb_deltaphi_tables):
+    """The tabulated cK, cB, B's are what hi_class uses, and its C's follow from them."""
+    base, tabs = nkgb_deltaphi_tables
+    tab = compute({**base, **table_parameters(tabs), "output_background_smg": 10})
+    bg = tab.get_background()
+    lna = -np.log1p(bg["z"])
+    sel = lna > tabs["lna"][0]
+    for name, col in (("cK", "kineticity_over_phiphi_smg"), ("B7", "B7")):
+        ref = np.interp(lna[sel], tabs["lna"], tabs[name])
+        assert np.allclose(bg[col][sel], ref, rtol=1e-3, atol=1e-6 * np.max(np.abs(ref))), name
+    # nKGB has no phi dependence: C12 = cB B2/2 + B9 = 0, C11 = cB B1/2 + B7 is not
+    assert np.all(np.isfinite(bg["C11"])) and np.max(np.abs(bg["C11"])) > 0
+
+
+def test_partial_deltaphi_columns_raise(nkgb_deltaphi_tables):
+    base, tabs = nkgb_deltaphi_tables
+    params = table_parameters(tabs)
+    del params[DELTAPHI_KEYS[-1]]
+    c = Class()
+    c.set({**base, **params})
+    with pytest.raises(CosmoSevereError, match="must be given all together"):
+        c.compute()
+
+
+def test_deltaphi_mode_needs_the_columns(propto_omega_tables):
+    base, tabs = propto_omega_tables
+    c = Class()
+    c.set({**base, **table_parameters(tabs), **DELTAPHI})
+    with pytest.raises(CosmoSevereError, match="needs the coefficients of the delta_phi formulation"):
+        c.compute()
+
+
+@pytest.mark.parametrize("name", ["quintessence_monomial", "nkgb", "brans_dicke"])
+def test_v1_deltaphi_closure(name):
+    """Covariant hi_class in the delta_phi formulation against its own tables."""
+    pars = {**model(name), **SPECTRA, **DELTAPHI}
+    cov = compute(pars)
+    base, tabs = table_inputs(pars, cov, n_nodes=600, a_min=1e-8, deltaphi=True)
     tab = compute({**base, **table_parameters(tabs)})
     ref, out = observables(cov), observables(tab)
     for key in ("tt", "te", "ee", "pp"):

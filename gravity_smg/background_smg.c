@@ -257,11 +257,12 @@ int background_gravity_functions_smg(
   pvecback[pba->index_bg_M2_running_prime_smg] = 0.;
   pvecback[pba->index_bg_tensor_excess_prime_smg] = 0.;
   pvecback[pba->index_bg_beyond_horndeski_prime_smg] = 0.;
-  /* These two columns only exist for covariant models. They must be set too:
+  /* These two columns only exist with the delta_phi coefficients (covariant
+     models, or eft4py tables carrying them). They must be set too:
      otherwise uninitialized memory is stored in the background table, and the
      spline of the table propagates it (NaN) to every line, which randomly
      triggers the NaN check in background_solve_smg (seen with brans_dicke). */
-  if (pba->field_evolution_smg == _TRUE_) {
+  if (pba->has_deltaphi_coeffs_smg == _TRUE_) {
     pvecback[pba->index_bg_braiding_over_phi_prime_smg] = 0.;
     pvecback[pba->index_bg_beyond_horndeski_over_phi_prime_smg] = 0.;
   }
@@ -271,7 +272,7 @@ int background_gravity_functions_smg(
   pvecback[pba->index_bg_cs2_smg] = 0.;
   pvecback[pba->index_bg_kinetic_D_smg] = 0.;
   pvecback[pba->index_bg_kinetic_D_prime_smg] = 0.;
-	if (pba->field_evolution_smg == _TRUE_) {
+	if (pba->has_deltaphi_coeffs_smg == _TRUE_) {
 	  pvecback[pba->index_bg_kinetic_D_over_phiphi_smg] = 0.;
 	  pvecback[pba->index_bg_kinetic_D_over_phiphi_prime_smg] = 0.;
 	}
@@ -298,7 +299,7 @@ int background_gravity_functions_smg(
   pvecback[pba->index_bg_A10_prime_smg] = 0.;
   pvecback[pba->index_bg_A12_prime_smg] = 0.;
   pvecback[pba->index_bg_A13_prime_smg] = 0.;
-	if (pba->field_evolution_smg == _TRUE_) {
+	if (pba->has_deltaphi_coeffs_smg == _TRUE_) {
 		pvecback[pba->index_bg_C0_smg] = 0.;
 	  pvecback[pba->index_bg_C1_smg] = 0.;
 	  pvecback[pba->index_bg_C2_smg] = 0.;
@@ -438,11 +439,11 @@ int background_define_indices_bg_smg(
 	class_define_index(pba->index_bg_M2_running_smg,_TRUE_,*index_bg,1);
 	class_define_index(pba->index_bg_beyond_horndeski_smg,_TRUE_,*index_bg,1);
 
-	class_define_index(pba->index_bg_kineticity_over_phiphi_smg,pba->field_evolution_smg == _TRUE_,*index_bg,1);
-	class_define_index(pba->index_bg_braiding_over_phi_smg,pba->field_evolution_smg == _TRUE_,*index_bg,1);
-	class_define_index(pba->index_bg_beyond_horndeski_over_phi_smg,pba->field_evolution_smg == _TRUE_,*index_bg,1);
-	class_define_index(pba->index_bg_braiding_over_phi_prime_smg,pba->field_evolution_smg == _TRUE_,*index_bg,1);
-	class_define_index(pba->index_bg_beyond_horndeski_over_phi_prime_smg,pba->field_evolution_smg == _TRUE_,*index_bg,1);
+	class_define_index(pba->index_bg_kineticity_over_phiphi_smg,pba->has_deltaphi_coeffs_smg == _TRUE_,*index_bg,1);
+	class_define_index(pba->index_bg_braiding_over_phi_smg,pba->has_deltaphi_coeffs_smg == _TRUE_,*index_bg,1);
+	class_define_index(pba->index_bg_beyond_horndeski_over_phi_smg,pba->has_deltaphi_coeffs_smg == _TRUE_,*index_bg,1);
+	class_define_index(pba->index_bg_braiding_over_phi_prime_smg,pba->has_deltaphi_coeffs_smg == _TRUE_,*index_bg,1);
+	class_define_index(pba->index_bg_beyond_horndeski_over_phi_prime_smg,pba->has_deltaphi_coeffs_smg == _TRUE_,*index_bg,1);
 
 	class_define_index(pba->index_bg_kineticity_prime_smg,_TRUE_,*index_bg,1);
 	class_define_index(pba->index_bg_braiding_prime_smg,_TRUE_,*index_bg,1);
@@ -455,7 +456,7 @@ int background_define_indices_bg_smg(
 	class_define_index(pba->index_bg_cs2num_prime_smg,_TRUE_,*index_bg,1);
 	class_define_index(pba->index_bg_kinetic_D_smg,_TRUE_,*index_bg,1);
 	class_define_index(pba->index_bg_kinetic_D_prime_smg,_TRUE_,*index_bg,1);
-	if (pba->field_evolution_smg == _TRUE_) {
+	if (pba->has_deltaphi_coeffs_smg == _TRUE_) {
 		class_define_index(pba->index_bg_kinetic_D_over_phiphi_smg,_TRUE_,*index_bg,1);
 		class_define_index(pba->index_bg_kinetic_D_over_phiphi_prime_smg,_TRUE_,*index_bg,1);
 	}
@@ -481,7 +482,7 @@ int background_define_indices_bg_smg(
 	class_define_index(pba->index_bg_A12_prime_smg,_TRUE_,*index_bg,1);
 	class_define_index(pba->index_bg_A13_prime_smg,_TRUE_,*index_bg,1);
 
-	if (pba->field_evolution_smg == _TRUE_) {
+	if (pba->has_deltaphi_coeffs_smg == _TRUE_) {
 		class_define_index(pba->index_bg_B0_smg,_TRUE_,*index_bg,1);
 		class_define_index(pba->index_bg_B1_smg,_TRUE_,*index_bg,1);
 		class_define_index(pba->index_bg_B2_smg,_TRUE_,*index_bg,1);
@@ -678,7 +679,7 @@ int background_solve_smg(
 		copy_to_background_table_smg(pba, i, pba->index_bg_A15_smg, pvecback[pba->index_bg_A15_smg]);
 		copy_to_background_table_smg(pba, i, pba->index_bg_A16_smg, pvecback[pba->index_bg_A16_smg]);
 
-		if (pba->field_evolution_smg == _TRUE_) {
+		if (pba->has_deltaphi_coeffs_smg == _TRUE_) {
 
 			class_call(gravity_functions_Cs_from_Bs_smg(pba, pvecback, pvecback_derivs),
 								 pba->error_message,
@@ -797,7 +798,7 @@ int background_solve_smg(
 		d_over_dtau = factor*pvecback_derivs[pba->index_bg_kinetic_D_smg];
 		copy_to_background_table_smg(pba, i, pba->index_bg_kinetic_D_prime_smg, d_over_dtau);
 
-		if (pba->field_evolution_smg == _TRUE_) {
+		if (pba->has_deltaphi_coeffs_smg == _TRUE_) {
 			//D_over_phiphi'
 			d_over_dtau = factor*pvecback_derivs[pba->index_bg_kinetic_D_over_phiphi_smg];
 			copy_to_background_table_smg(pba, i, pba->index_bg_kinetic_D_over_phiphi_prime_smg, d_over_dtau);
@@ -813,12 +814,13 @@ int background_solve_smg(
 
     //A12'
 	  d_over_dtau = factor*pvecback_derivs[pba->index_bg_A12_smg];
+		copy_to_background_table_smg(pba, i, pba->index_bg_A12_prime_smg, d_over_dtau);
 
     //A13'
 		d_over_dtau = factor*pvecback_derivs[pba->index_bg_A13_smg];
 		copy_to_background_table_smg(pba, i, pba->index_bg_A13_prime_smg, d_over_dtau);
 
-		if (pba->field_evolution_smg == _TRUE_) {
+		if (pba->has_deltaphi_coeffs_smg == _TRUE_) {
 	    //C9'
 			d_over_dtau = factor*pvecback_derivs[pba->index_bg_C9_smg];
 			copy_to_background_table_smg(pba, i, pba->index_bg_C9_prime_smg, d_over_dtau);
@@ -1010,10 +1012,10 @@ int background_store_columntitles_smg(
   if (pba->output_background_smg >= 3){
     class_store_columntitle(titles,"kineticity_prime_smg",_TRUE_);
     class_store_columntitle(titles,"braiding_prime_smg",_TRUE_);
-    class_store_columntitle(titles,"kineticity_over_phiphi_smg",pba->field_evolution_smg);
-    class_store_columntitle(titles,"braiding_over_phi_smg",pba->field_evolution_smg);
-    class_store_columntitle(titles,"beyond_horndeski_over_phi_smg",pba->field_evolution_smg);
-    class_store_columntitle(titles,"kin_over_phiphi (D)",pba->field_evolution_smg);
+    class_store_columntitle(titles,"kineticity_over_phiphi_smg",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"braiding_over_phi_smg",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"beyond_horndeski_over_phi_smg",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"kin_over_phiphi (D)",pba->has_deltaphi_coeffs_smg);
     class_store_columntitle(titles,"A0",_TRUE_);
     class_store_columntitle(titles,"A1",_TRUE_);
     class_store_columntitle(titles,"A2",_TRUE_);
@@ -1031,36 +1033,36 @@ int background_store_columntitles_smg(
     class_store_columntitle(titles,"A14",_TRUE_);
     class_store_columntitle(titles,"A15",_TRUE_);
     class_store_columntitle(titles,"A16",_TRUE_);
-    class_store_columntitle(titles,"B0",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B1",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B2",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B3",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B4",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B5",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B6",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B7",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B8",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B9",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B10",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B11",pba->field_evolution_smg);
-    class_store_columntitle(titles,"B12",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C0",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C1",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C2",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C3",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C4",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C5",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C6",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C7",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C8",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C9",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C10",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C11",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C12",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C13",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C14",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C15",pba->field_evolution_smg);
-    class_store_columntitle(titles,"C16",pba->field_evolution_smg);
+    class_store_columntitle(titles,"B0",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B1",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B2",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B3",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B4",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B5",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B6",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B7",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B8",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B9",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B10",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B11",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"B12",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C0",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C1",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C2",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C3",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C4",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C5",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C6",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C7",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C8",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C9",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C10",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C11",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C12",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C13",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C14",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C15",pba->has_deltaphi_coeffs_smg);
+    class_store_columntitle(titles,"C16",pba->has_deltaphi_coeffs_smg);
     class_store_columntitle(titles,"lambda_1",_TRUE_);
     class_store_columntitle(titles,"lambda_2",_TRUE_);
     class_store_columntitle(titles,"lambda_3",_TRUE_);
@@ -1140,10 +1142,10 @@ int background_output_data_smg(
 	if (pba->output_background_smg >= 3){
 		class_store_double(dataptr,pvecback[pba->index_bg_kineticity_prime_smg],_TRUE_,storeidx);
 		class_store_double(dataptr,pvecback[pba->index_bg_braiding_prime_smg],_TRUE_,storeidx);
-		class_store_double(dataptr,pvecback[pba->index_bg_kineticity_over_phiphi_smg],pba->field_evolution_smg,storeidx);
-		class_store_double(dataptr,pvecback[pba->index_bg_braiding_over_phi_smg],pba->field_evolution_smg,storeidx);
-		class_store_double(dataptr,pvecback[pba->index_bg_beyond_horndeski_over_phi_smg],pba->field_evolution_smg,storeidx);
-		class_store_double(dataptr,pvecback[pba->index_bg_kinetic_D_over_phiphi_smg],pba->field_evolution_smg,storeidx);
+		class_store_double(dataptr,pvecback[pba->index_bg_kineticity_over_phiphi_smg],pba->has_deltaphi_coeffs_smg,storeidx);
+		class_store_double(dataptr,pvecback[pba->index_bg_braiding_over_phi_smg],pba->has_deltaphi_coeffs_smg,storeidx);
+		class_store_double(dataptr,pvecback[pba->index_bg_beyond_horndeski_over_phi_smg],pba->has_deltaphi_coeffs_smg,storeidx);
+		class_store_double(dataptr,pvecback[pba->index_bg_kinetic_D_over_phiphi_smg],pba->has_deltaphi_coeffs_smg,storeidx);
 		class_store_double(dataptr,pvecback[pba->index_bg_A0_smg],_TRUE_,storeidx);
 		class_store_double(dataptr,pvecback[pba->index_bg_A1_smg],_TRUE_,storeidx);
 		class_store_double(dataptr,pvecback[pba->index_bg_A2_smg],_TRUE_,storeidx);
@@ -1162,7 +1164,7 @@ int background_output_data_smg(
 		class_store_double(dataptr,pvecback[pba->index_bg_A15_smg],_TRUE_,storeidx);
 		class_store_double(dataptr,pvecback[pba->index_bg_A16_smg],_TRUE_,storeidx);
 
-		if (pba->field_evolution_smg == _TRUE_) {
+		if (pba->has_deltaphi_coeffs_smg == _TRUE_) {
 			class_store_double(dataptr,pvecback[pba->index_bg_B0_smg],_TRUE_,storeidx);
 			class_store_double(dataptr,pvecback[pba->index_bg_B1_smg],_TRUE_,storeidx);
 			class_store_double(dataptr,pvecback[pba->index_bg_B2_smg],_TRUE_,storeidx);
@@ -1357,7 +1359,7 @@ int derivatives_alphas_smg(
 	d_over_dtau = factor*pvecback_derivs[pba->index_bg_beyond_horndeski_smg];
 	copy_to_background_table_smg(pba, i, pba->index_bg_beyond_horndeski_prime_smg, d_over_dtau);
 
-	if (pba->field_evolution_smg == _TRUE_) {
+	if (pba->has_deltaphi_coeffs_smg == _TRUE_) {
 		//Braiding_over_phi'
 		d_over_dtau = factor*pvecback_derivs[pba->index_bg_braiding_over_phi_smg];
 		copy_to_background_table_smg(pba, i, pba->index_bg_braiding_over_phi_prime_smg, d_over_dtau);

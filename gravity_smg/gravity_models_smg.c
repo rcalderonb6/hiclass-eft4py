@@ -1230,10 +1230,11 @@ int gravity_models_get_alphas_par_smg(
 
   if (pba->gravity_model_smg == eft4py) {
 
-    double alpha_K, alpha_B, alpha_T, M2, alpha_M;
+    double alpha_K, alpha_B, alpha_T, M2, alpha_M, dphi[_EFT4PY_DELTAPHI_COLS_];
+    int j;
 
     class_call(tables_smg_eval_eft4py(pba, pba->eft4py_table_smg, log(a),
-                                      &alpha_K, &alpha_B, &alpha_T, &M2, &alpha_M,
+                                      &alpha_K, &alpha_B, &alpha_T, &M2, &alpha_M, dphi,
                                       pba->error_message),
                pba->error_message,
                pba->error_message);
@@ -1244,6 +1245,22 @@ int gravity_models_get_alphas_par_smg(
     pvecback[pba->index_bg_M2_running_smg] = alpha_M;
     pvecback[pba->index_bg_delta_M2_smg] = M2 - 1.;
     pvecback[pba->index_bg_M2_smg] = M2;
+
+    /* delta_phi formulation: cK, cB and B0..B12 as tabulated (Horndeski: no beyond-Horndeski
+       term). The C's, kinetic_D_over_phiphi and the time derivatives follow in
+       background_solve_smg, as for covariant models. */
+    if (pba->eft4py_table_smg->has_deltaphi == _TRUE_) {
+      int index_B[13] = {
+        pba->index_bg_B0_smg, pba->index_bg_B1_smg, pba->index_bg_B2_smg, pba->index_bg_B3_smg,
+        pba->index_bg_B4_smg, pba->index_bg_B5_smg, pba->index_bg_B6_smg, pba->index_bg_B7_smg,
+        pba->index_bg_B8_smg, pba->index_bg_B9_smg, pba->index_bg_B10_smg, pba->index_bg_B11_smg,
+        pba->index_bg_B12_smg};
+      pvecback[pba->index_bg_kineticity_over_phiphi_smg] = dphi[0];
+      pvecback[pba->index_bg_braiding_over_phi_smg] = dphi[1];
+      pvecback[pba->index_bg_beyond_horndeski_over_phi_smg] = 0.;
+      for (j = 0; j < 13; j++)
+        pvecback[index_B[j]] = dphi[2+j];
+    }
   }
 
   else if (pba->gravity_model_smg == propto_omega) {

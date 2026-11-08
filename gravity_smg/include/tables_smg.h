@@ -78,9 +78,15 @@ struct table_extrapolation_settings_smg {
   int verbose;           /**< background_verbose, for diagnostics of the continuation */
 };
 
+/** Number of optional delta_phi-formulation columns of the eft4py table: cK, cB, B0..B12. */
+#define _EFT4PY_DELTAPHI_COLS_ 15
+
 /** Tabulated alphas: spline columns and the Hermite data for M_*^2. */
 struct eft4py_table_smg {
-  struct table_smg spl;  /**< columns: alpha_K, alpha_B, alpha_T */
+  struct table_smg spl;  /**< columns: alpha_K, alpha_B, alpha_T [, cK, cB, B0..B12] */
+  short has_deltaphi;    /**< whether the delta_phi-formulation columns are tabulated: then hi_class can
+                              evolve delta_phi itself (use_pert_var_deltaphi_smg = yes), which stays
+                              regular where phi' = 0, unlike V_X */
   double * lnM2;         /**< ln M_*^2 at the nodes */
   double * alpha_M;      /**< alpha_M at the nodes = Hermite slopes of ln M_*^2 */
   double * dlnM2;        /**< ln M_*^2 increment over each interval (n-1 values), stored rather than
@@ -119,6 +125,7 @@ extern "C" {
                              double * alpha_T,
                              double * M2,
                              double * alpha_M,
+                             double * deltaphi,
                              ErrorMsg errmsg);
 
   int tables_smg_eval_expansion(struct background * pba,
